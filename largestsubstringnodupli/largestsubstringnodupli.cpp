@@ -28,36 +28,32 @@ void largestsubstr(string str)
                 maxstr = r - l + 1;
                 maxl = l;
                 maxr = r;
-                std::cout << "maxstr:" << maxstr << std::endl;
+              //  std::cout << "maxstr:" << maxstr << std::endl;
             }
             r++;
-            std::cout << "r" << r << std::endl;
+           // std::cout << "r" << r << std::endl;
         }
 
         else {
 
             visited.erase(str[l]);
             l++;
-            std::cout <<"l:"<< l << std::endl;
+           // std::cout <<"l:"<< l << std::endl;
         }
     }
 
 
-    std::cout << "maxl"<<maxl << "maxr" << maxr << std::endl;
+    //std::cout << "maxl"<<maxl << "maxr" << maxr << std::endl;
     for (int i = maxl; i <= maxr; i++)
-    {
-    
-    std::cout << str[i];
-        }
-        std::cout << "length: " << maxr-maxl+1;
-
-
-        
-
-
-
-
+    {    
+     std::cout << str[i];
     }
+    std::cout << std::endl;
+    string substr = str.substr(maxl, maxr - maxl+1);
+    std::cout << substr << std::endl;
+     std::cout << "length: " << maxr-maxl+1;
+
+}
 
 
 

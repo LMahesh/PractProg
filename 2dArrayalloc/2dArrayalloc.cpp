@@ -1,5 +1,6 @@
 // Online C++ compiler to run C++ program online
 #include <iostream>
+#include <memory>
 #define rows 3
 #define cols 3
 
@@ -40,11 +41,42 @@ int main() {
             std::cout << ptr[j][k] << " ";
         std::cout << std::endl;
     }
-    std::cout << "Try programiz.pro";
+    std::cout << "Try programiz.pro" << std::endl;
     for (int i = 0; i < rows; i++)
     {
         delete[] ptr[i];
     }
     delete[] ptr;
+
+
+    /****************using unique_ptr*******************/
+
+
+
+   // auto uptrarray2d = std::make_unique<std::unique_ptr<int[]>[]>(rows);
+    std::cout << "***********2d array using unique ptr***************" << std::endl;
+    auto uptrarray2d = std::make_unique<std::unique_ptr<char[]>[]>(rows);
+    for (int i = 0; i < rows; i++)
+    {
+        //uptrarray2d[i] = std::make_unique<int[]>(cols);
+        uptrarray2d[i] = std::make_unique<char[]>(cols);
+    }
+
+    for (int i = 0; i < rows; i++)
+    {
+        for (int k = 0; k < cols; k++)
+        {
+            uptrarray2d[i][k] = static_cast<char>(i + k + 65);
+        }
+    }
+    for (int i = 0; i < rows; i++)
+    {
+        for (int k = 0; k < cols; k++)
+        {
+            std::cout<<uptrarray2d[i][k]<<" ";
+        }
+        std::cout << std::endl;
+    }
     return 0;
+
 }

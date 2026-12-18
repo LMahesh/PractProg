@@ -1,0 +1,74 @@
+
+
+
+
+how to check packets droping
+-------------------------------
+fastest way to drop packetsing iptables
+sudo iptables -t raw -I PREROUTING -p udp --dport 4321 --dst 192.168.254.1 -j -->drop
+
+sudo ethtool -X eth2 weight 1 1 1 1
+watch 'ethtool -S eth2 | grep rx'
+	rx_packets	12.2m/s
+	rx_0.rx_packets	1.4m/s
+	rx_1.rx_packets	0/s
+	--------
+	when packets hits many cores the numbers drops sharply
+	
+
+1)optimise performance using perf and valgrind
+PERF( (Production-Safe Hardware Profiling)
+perf taps directly into CPU Hardware Performance Counters. Because it samples the CPU periodically, it introduces minimal overhead
+-----
+perf stat -e cycles,instructions,cache-references,cache-misses,branches,branch-misses ./your_trading_app
+
+phase2) dig
+---------------
+perf record -F 99 -g -- ./your_trading_app
+perf report -g
+
+
+valgrind---
+----------------------------------------------------------------
+Callgrind runs your program inside a virtual CPU framework. It is not safe for live trading simulations because 
+it slows your code down by 10x to 50x. However, it gives you 100% deterministic, exact call counts.
+
+Phase A: Profile Function Call Count and Cache Behavior
+valgrind --tool=callgrind --simulate-cache=yes ./your_trading_app
+
+This generates a file named callgrind.out.<pid>.
+
+
+Phase B: Visualize the Bottleneck
+
+Do not read the raw text file. Use KCachegrind to visualize the hot path visually:
+bash
+kcachegrind callgrind.out.<pid>
+-----------------------------------------------------------------------------------------------------------------
+
+Advanced ELF Analysis Tools (Without GDB)
+
+If a binary is crashing but you don't have the source code, or if it was compiled without -g (a "stripped" binary), 
+you can use these tools to extract clues from the ELF structure:
+• objdump -S ./my_program: If compiled with debug symbols, this interleaves your original C++ source code directly with the disassembled x86_64 assembly code.
+• readelf -S ./my_program | grep debug: Checks if the ELF container actually has debug symbols embedded in it.
+• nm ./my_program: Lists all the symbols (function and global variable names) inside the ELF file. If it prints "no symbols", the binary has been stripped.
+
+
+
+Summary Checklist: Turning Profile Insights into Latency Fixes
+-------------------------------------------------------------
+(https://www.google.com/search?q=how+to+handle+data+streams+in+c%2B%2B+like+trading+platform&rlz=1C1RXQR_enIN1097IN1097&gs_lcrp=EgZjaHJvbWUyBggAEEUYOTIHCAEQABjvBTIHCAIQABjvBTIHCAMQABjvBdIBCjIzNjY1ajBqMTWoAgiwAgHxBT6mdyuaMT-s&sourceid=chrome&ie=UTF-8&fbs=ABfTbFVyMZGZf1hfvX9uKjN_-G8cxpBkeIeqYwoCbfNVc4vKE96grTuFPBRY0pmGfUF9JygJncsADHGm-b3q6bUaRXpZ6bJS3FhrBie2QLjwDmUO9fAU2tdZ3E0pw5cVTubF0kZojYTEQeECZSn6CGGX5OwGV1IJfFBSW1fgAevtd69ds0cqtg-rjsr_kXqeu87rnaSM-Idfc-Wg-6uDhdhX_3cKuTqOCw&aep=10&ntc=1&sxsrf=APpeQnvUtoerLqxmelT7OUcjgKWJm6A25g%3A1791895099463&mstk=AUtExfDnaGwQusKg9KfPXCirZMBIYV2WCB6b6bUIRHfYq-vyL1IrBOtAYyol4tDUJY5Xr9hFOr71c62O2QvruHX-agTVJ0zV-urUp_mLdHM7uQXDzYRQgLitpYFVq6fMaXIL_SNmfwIfLJCW3WKtll3SSfviLkOkSTWWgSlcX8JzBGfHLFID1VPaLpctSRs8bFeJd7tTp32n4zORMpYJHjI9uZhcnL3pOmb5Qn2Bp-CyUrgR07nFuLYyAZzZsUzO_oA4Df32TDewrEAiHuh6iQj0HWdplKmsbHxYm3pGTfZe87wnNzP-1HY1T1Mx7Fs8qZ6whsM6a6YQveUk5w&aioh=3&csuir=1&cs=0&mtid=aybOavSdLvCZnesPrPDOqQ4&udm=50)
+
+If perf or Callgrind shows...	The Root Latency Cause	The C++ Fix Strategy
+High D1mr / cache-misses	Cache Thrashing	Change vectors of pointers (std::vector<UniquePtr>) to contiguous arrays. Reorder struct fields from largest to smallest to avoid invisible compiler bytes alignment padding.
+
+High branch-misses	Unpredictable if/else lines	Use compiler hints like [[likely]] and [[unlikely]] (C++20). Eliminate dynamic polymorphism (virtual functions) in favor of compile-time CRTP templates.
+
+High cost in atomic operations	Core contention / False sharing	Ensure atomic indices in your SPSC queues are separated by alignas(64) so distinct CPU cores do not dirty each other's cache lines.
+
+High time in kernel space (sys)	OS context switches	Switch away from standard mutexes (std::mutex) to lock-free spinlocks or a ring-buffer execution architecture.
+
+
+
+std::hardware_destructive_interference_size

@@ -35,3 +35,51 @@ int main()
 	np.publishmarketdata(dat);
 	return 0;
 }
+/*
+#include <iostream>
+
+// 1. Base class template taking the Derived type as a parameter
+template <typename Derived>
+class Shape {
+public:
+    void draw() const {
+        // Cast 'this' to the derived type at compile time
+        static_cast<const Derived*>(this)->drawImpl();
+    }
+
+protected:
+    // Protected constructor prevents accidental instantiation of Base directly
+    Shape() = default;
+};
+
+// 2. Derived classes pass themselves to the Base template
+class Circle : public Shape<Circle> {
+public:
+    void drawImpl() const {
+        std::cout << "Drawing a Circle\n";
+    }
+};
+
+class Square : public Shape<Square> {
+public:
+    void drawImpl() const {
+        std::cout << "Drawing a Square\n";
+    }
+};
+
+// Helper function accepting any Shape via template
+template <typename T>
+void render(const Shape<T>& shape) {
+    shape.draw();
+}
+
+int main() {
+    Circle c;
+    Square s;
+
+    render(c); // Outputs: Drawing a Circle
+    render(s); // Outputs: Drawing a Square
+
+    return 0;
+}
+*/

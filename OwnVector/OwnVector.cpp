@@ -19,6 +19,8 @@ public:
         capacity = 1;
         current = 0;
     }
+    
+
 
     void push(T data)
     {

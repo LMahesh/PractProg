@@ -44,7 +44,8 @@ public:
         if (cache.size() >= capacity) {
             cache.pop_back(); // Evict the most recently used element
         }
-        cache.push_back(val);
+        //cache.push_back(val);
+        cache.emplace_back(val);
         std::cout << "And add " << val << " o/p: ";
         printCache();
     }
